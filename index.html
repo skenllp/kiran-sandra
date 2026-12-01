@@ -958,9 +958,6 @@
     <img class="section-bg" src="assets/images/decorations/wash-beige.svg" alt="" loading="lazy" decoding="async">
     <div class="section-overlay" aria-hidden="true"></div>
 
-    <!-- hidden iframe receives the silent form POST -->
-    <iframe name="rsvpSink" style="display:none;position:absolute;width:0;height:0;border:0;" aria-hidden="true"></iframe>
-
     <div class="section-content">
 
       <div class="sec-head reveal">
@@ -978,6 +975,8 @@
         <!-- Success state -->
         <div class="rsvp-success" id="rsvpSuccess" hidden>
           <p class="rsvp-success__title">Thank you!</p>
+          <p class="rsvp-success__sub">Tap below if WhatsApp didn&rsquo;t open automatically.</p>
+          <a class="btn btn--gold" id="rsvpWhatsAppBtn" href="#" target="_blank" rel="noopener noreferrer" hidden>Send on WhatsApp</a>
         </div>
 
         <!-- Form -->
@@ -1011,22 +1010,6 @@
 
         </form>
       </div>
-
-      <!-- Wishes Wall -->
-      <!-- <div class="wishes-section reveal" data-delay="2">
-        <div class="sec-head" style="margin-top:clamp(48px,8vw,72px);">
-          <p class="kicker">Blessings from Loved Ones</p>
-          <h2 class="sec-title">Wishes Wall</h2>
-          <div class="divider" aria-hidden="true">
-            <span class="divider-line"></span>
-            <svg class="ico" aria-hidden="true"><use href="#i-rose"></use></svg>
-            <span class="divider-line"></span>
-          </div>
-        </div>
-        <div class="wishes-wall" id="wishesWall">
-          <p class="wishes-empty" id="wishesEmpty">Be the first to leave a wish!</p>
-        </div>
-      </div> -->
 
     </div>
   </section>
