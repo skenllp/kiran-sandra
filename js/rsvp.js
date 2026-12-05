@@ -1,42 +1,21 @@
 /* ============================================================
-   rsvp.js — RSVP form + Wishes Wall
+   rsvp.js — Send Wishes & RSVP via WhatsApp
    Kiran Paul Victor & Sandra Shaju Wedding
-
-   HOW TO CONNECT:
-   1. Open Google Apps Script (script.google.com), paste Code.gs
-   2. Deploy → New deployment → Web App
-      Execute as: Me | Who has access: Anyone
-   3. Copy the Web App URL and paste it below as SCRIPT_URL
    ============================================================ */
 (function () {
   'use strict';
 
-  /* ── PASTE YOUR DEPLOYED APPS SCRIPT WEB APP URL HERE ── */
-  var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxHufeV3H6hPLvsDXiAyV4n0su5XruQY9lbVb65bBc65wott3jcA6-9pIKRWxxqb4t3Jw/exec';
-  var WHATSAPP_NUMBER = '447407647710';
-  /* ─────────────────────────────────────────────────────── */
+  /* ── WHATSAPP DESTINATION NUMBERS (digits only, country code first) ── */
+  var WHATSAPP_PRIMARY = '447765684500';
+  var WHATSAPP_SECONDARY = '447407647710';
 
   var form = document.getElementById('rsvpForm');
-  var submitBtn = document.getElementById('rsvpSubmit');
-  var whatsappBtn = document.getElementById('rsvpWhatsapp');
   var successBox = document.getElementById('rsvpSuccess');
-  var successWaLink = document.getElementById('rsvpSuccessWa');
-  var wishesWall = document.getElementById('wishesWall');
-  var wishesEmpty = document.getElementById('wishesEmpty');
+  var whatsAppBtn = document.getElementById('rsvpWhatsAppBtn');
+  var whatsAppBtn2 = document.getElementById('rsvpWhatsAppBtn2');
+  var formWaBtn2 = document.getElementById('rsvpWhatsapp2');
 
   if (!form) return;
-
-  /* ──────────────────────────────────────────────────────────
-     HELPERS
-  ────────────────────────────────────────────────────────── */
-  function esc(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;')
-      .replace(/'/g, '&#39;');
-  }
 
   function markInvalid(input, invalid) {
     if (!input) return;
@@ -48,49 +27,34 @@
     if (el) el.hidden = !visible;
   }
 
-  function setLoading(on) {
-    submitBtn.disabled = on;
-    var lbl = submitBtn.querySelector('.rsvp-submit__label');
-    var spin = submitBtn.querySelector('.rsvp-submit__loading');
-    if (lbl) lbl.hidden = on;
-    if (spin) spin.hidden = !on;
-  }
-
   function getFormData() {
     var attendingEl = form.querySelector('input[name="attending"]:checked');
     return {
       name: document.getElementById('rsvpName').value.trim(),
       attending: attendingEl ? attendingEl.value : 'Betrothal & Wedding',
-      wish: (document.getElementById('rsvpWish').value || '').trim(),
-      timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+      wish: (document.getElementById('rsvpWish').value || '').trim()
     };
   }
 
-  function buildWhatsAppUrl(data) {
+  function buildWhatsAppUrl(phoneNumber, data) {
     var lines = [
       '*Wedding RSVP & Wishes — Kiran & Sandra*',
+      '',
       'Name: ' + data.name,
       'Attending: ' + data.attending
     ];
     if (data.wish) {
       lines.push('Wishes: ' + data.wish);
     }
-    return 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
+    return 'https://wa.me/' + phoneNumber + '?text=' + encodeURIComponent(lines.join('\n'));
   }
 
-  /* ──────────────────────────────────────────────────────────
-     VALIDATION — red border only, no text labels
-  ────────────────────────────────────────────────────────── */
   function validate() {
-    var ok = true;
-
     var nameEl = document.getElementById('rsvpName');
     var nameOk = nameEl && nameEl.value.trim().length >= 2;
     markInvalid(nameEl, !nameOk);
     showErr('errName', !nameOk);
-    if (!nameOk) ok = false;
-
-    return ok;
+    return !!nameOk;
   }
 
   /* Clear invalid state on any input change */
@@ -103,127 +67,33 @@
     }
   }
 
-  /* ──────────────────────────────────────────────────────────
-     SUBMIT — hidden iframe pattern (no CORS issues)
-  ────────────────────────────────────────────────────────── */
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
+  function sendViaWhatsApp(targetNumber) {
     showErr('errSubmit', false);
-
     if (!validate()) return;
 
-    /* Collect data */
     var data = getFormData();
+    var primaryUrl = buildWhatsAppUrl(WHATSAPP_PRIMARY, data);
+    var secondaryUrl = buildWhatsAppUrl(WHATSAPP_SECONDARY, data);
 
-    setLoading(true);
+    if (whatsAppBtn) whatsAppBtn.href = primaryUrl;
+    if (whatsAppBtn2) whatsAppBtn2.href = secondaryUrl;
 
-    /* Create a unique iframe to silently receive the POST response */
-    var iframeName = 'rsvpSink_' + Date.now();
-    var iframe = document.createElement('iframe');
-    iframe.name = iframeName;
-    iframe.setAttribute('aria-hidden', 'true');
-    iframe.style.cssText = 'display:none;position:absolute;width:0;height:0;border:0;';
-    document.body.appendChild(iframe);
+    var chosenUrl = targetNumber === WHATSAPP_SECONDARY ? secondaryUrl : primaryUrl;
+    window.open(chosenUrl, '_blank', 'noopener,noreferrer');
 
-    /* Build a hidden native form targeting the iframe */
-    var hiddenForm = document.createElement('form');
-    hiddenForm.method = 'POST';
-    hiddenForm.action = SCRIPT_URL;
-    hiddenForm.target = iframeName;
-    hiddenForm.style.cssText = 'display:none;position:absolute;';
+    form.hidden = true;
+    if (successBox) successBox.hidden = false;
+  }
 
-    Object.keys(data).forEach(function (key) {
-      var inp = document.createElement('input');
-      inp.type = 'hidden';
-      inp.name = key;
-      inp.value = data[key];
-      hiddenForm.appendChild(inp);
-    });
-
-    document.body.appendChild(hiddenForm);
-    hiddenForm.submit();
-
-    /* After 2.5s assume success (iframe POST is fire-and-forget) */
-    setTimeout(function () {
-      setLoading(false);
-
-      /* Hide form, show success — hide wishes wall too */
-      form.hidden = true;
-      if (successWaLink) {
-        successWaLink.href = buildWhatsAppUrl(data);
-      }
-      successBox.hidden = false;
-
-      var wishesSection = document.querySelector('.wishes-section');
-      if (wishesSection) wishesSection.hidden = true;
-
-      /* Prepend wish card immediately if a wish was written */
-      if (data.wish) {
-        addWishCard(data.name, data.wish, true);
-      }
-
-      /* Clean up DOM */
-      try { document.body.removeChild(hiddenForm); } catch (x) { }
-      setTimeout(function () {
-        try { document.body.removeChild(iframe); } catch (x) { }
-      }, 3000);
-
-    }, 2500);
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    sendViaWhatsApp(WHATSAPP_PRIMARY);
   });
 
-  if (whatsappBtn) {
-    whatsappBtn.addEventListener('click', function () {
-      if (!validate()) return;
-      var data = getFormData();
-      var url = buildWhatsAppUrl(data);
-      window.open(url, '_blank', 'noopener,noreferrer');
+  if (formWaBtn2) {
+    formWaBtn2.addEventListener('click', function () {
+      sendViaWhatsApp(WHATSAPP_SECONDARY);
     });
   }
-
-  /* ──────────────────────────────────────────────────────────
-     WISH CARD BUILDER
-  ────────────────────────────────────────────────────────── */
-  function addWishCard(name, wish, prepend) {
-    /* Hide "be the first" placeholder */
-    if (wishesEmpty) wishesEmpty.hidden = true;
-
-    var article = document.createElement('article');
-    article.className = 'wish-card';
-    article.innerHTML =
-      '<p class="wish-card__quote">' + esc(wish) + '</p>' +
-      '<p class="wish-card__meta">' + esc(name) + '</p>';
-
-    if (prepend && wishesWall.firstChild) {
-      wishesWall.insertBefore(article, wishesWall.firstChild);
-    } else {
-      wishesWall.appendChild(article);
-    }
-  }
-
-  /* ──────────────────────────────────────────────────────────
-     LOAD EXISTING WISHES on page load via GET ?action=getWishes
-  ────────────────────────────────────────────────────────── */
-  function loadWishes() {
-    if (!SCRIPT_URL || SCRIPT_URL === 'YOUR_APPS_SCRIPT_URL_HERE') return;
-
-    fetch(SCRIPT_URL + '?action=getWishes', { method: 'GET' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        return res.json();
-      })
-      .then(function (json) {
-        if (!json || !Array.isArray(json.wishes)) return;
-        json.wishes.forEach(function (w) {
-          if (w.name && w.wish && w.wish.trim()) {
-            addWishCard(w.name, w.wish, false);
-          }
-        });
-      })
-      .catch(function () {
-        /* Silently ignore — wall stays empty until first submission */
-      });
-  }
-
-  loadWishes();
 
 })();
