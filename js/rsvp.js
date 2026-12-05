@@ -13,11 +13,14 @@
 
   /* ── PASTE YOUR DEPLOYED APPS SCRIPT WEB APP URL HERE ── */
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxHufeV3H6hPLvsDXiAyV4n0su5XruQY9lbVb65bBc65wott3jcA6-9pIKRWxxqb4t3Jw/exec';
+  var WHATSAPP_NUMBER = '447407647710';
   /* ─────────────────────────────────────────────────────── */
 
   var form = document.getElementById('rsvpForm');
   var submitBtn = document.getElementById('rsvpSubmit');
+  var whatsappBtn = document.getElementById('rsvpWhatsapp');
   var successBox = document.getElementById('rsvpSuccess');
+  var successWaLink = document.getElementById('rsvpSuccessWa');
   var wishesWall = document.getElementById('wishesWall');
   var wishesEmpty = document.getElementById('wishesEmpty');
 
@@ -51,6 +54,28 @@
     var spin = submitBtn.querySelector('.rsvp-submit__loading');
     if (lbl) lbl.hidden = on;
     if (spin) spin.hidden = !on;
+  }
+
+  function getFormData() {
+    var attendingEl = form.querySelector('input[name="attending"]:checked');
+    return {
+      name: document.getElementById('rsvpName').value.trim(),
+      attending: attendingEl ? attendingEl.value : 'Betrothal & Wedding',
+      wish: (document.getElementById('rsvpWish').value || '').trim(),
+      timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
+    };
+  }
+
+  function buildWhatsAppUrl(data) {
+    var lines = [
+      '*Wedding RSVP & Wishes — Kiran & Sandra*',
+      'Name: ' + data.name,
+      'Attending: ' + data.attending
+    ];
+    if (data.wish) {
+      lines.push('Wishes: ' + data.wish);
+    }
+    return 'https://wa.me/' + WHATSAPP_NUMBER + '?text=' + encodeURIComponent(lines.join('\n'));
   }
 
   /* ──────────────────────────────────────────────────────────
@@ -88,11 +113,7 @@
     if (!validate()) return;
 
     /* Collect data */
-    var data = {
-      name: document.getElementById('rsvpName').value.trim(),
-      wish: (document.getElementById('rsvpWish').value || '').trim(),
-      timestamp: new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })
-    };
+    var data = getFormData();
 
     setLoading(true);
 
@@ -128,6 +149,9 @@
 
       /* Hide form, show success — hide wishes wall too */
       form.hidden = true;
+      if (successWaLink) {
+        successWaLink.href = buildWhatsAppUrl(data);
+      }
       successBox.hidden = false;
 
       var wishesSection = document.querySelector('.wishes-section');
@@ -146,6 +170,15 @@
 
     }, 2500);
   });
+
+  if (whatsappBtn) {
+    whatsappBtn.addEventListener('click', function () {
+      if (!validate()) return;
+      var data = getFormData();
+      var url = buildWhatsAppUrl(data);
+      window.open(url, '_blank', 'noopener,noreferrer');
+    });
+  }
 
   /* ──────────────────────────────────────────────────────────
      WISH CARD BUILDER
