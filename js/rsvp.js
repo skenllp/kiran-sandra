@@ -5,14 +5,12 @@
 (function () {
   'use strict';
 
-  /* ── WHATSAPP DESTINATION NUMBERS (digits only, country code first) ── */
-  var WHATSAPP_RSVP = '447407647710';
+  /* ── WHATSAPP DESTINATION NUMBER (digits only, country code first) ── */
   var WHATSAPP_WISH = '447765684500';
 
   var form = document.getElementById('rsvpForm');
   var successBox = document.getElementById('rsvpSuccess');
-  var whatsAppBtn = document.getElementById('rsvpWhatsAppBtn');
-  var whatsAppBtn2 = document.getElementById('rsvpWhatsAppBtn2');
+  var whatsAppBtn = document.getElementById('rsvpWhatsAppBtn2');
 
   if (!form) return;
 
@@ -26,33 +24,16 @@
     if (el) el.hidden = !visible;
   }
 
-  function getFormData() {
-    var attendingEl = form.querySelector('input[name="attending"]:checked');
-    return {
-      name: document.getElementById('rsvpName').value.trim(),
-      attending: attendingEl ? attendingEl.value : 'Betrothal & Wedding',
-      wish: (document.getElementById('rsvpWish').value || '').trim()
-    };
-  }
-
-  function buildWhatsAppUrl(phoneNumber, mode, data) {
-    var lines = mode === 'wish'
-      ? [
-          '*Wedding Wishes — Kiran & Sandra*',
-          '',
-          'From: ' + data.name
-        ]
-      : [
-          '*Wedding RSVP — Kiran & Sandra*',
-          '',
-          'Name: ' + data.name,
-          'Attending: ' + data.attending
-        ];
-
-    if (data.wish) {
-      lines.push((mode === 'wish' ? 'Wish: ' : 'Wishes: ') + data.wish);
+  function buildWhatsAppUrl(name, wish) {
+    var lines = [
+      '*Wedding Wishes — Kiran & Sandra*',
+      '',
+      'From: ' + name
+    ];
+    if (wish) {
+      lines.push('Wish: ' + wish);
     }
-    return 'https://wa.me/' + phoneNumber + '?text=' + encodeURIComponent(lines.join('\n'));
+    return 'https://wa.me/' + WHATSAPP_WISH + '?text=' + encodeURIComponent(lines.join('\n'));
   }
 
   function validate() {
@@ -73,27 +54,21 @@
     }
   }
 
-  function sendViaWhatsApp(mode) {
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
     showErr('errSubmit', false);
     if (!validate()) return;
 
-    var data = getFormData();
-    var rsvpUrl = buildWhatsAppUrl(WHATSAPP_RSVP, 'rsvp', data);
-    var wishUrl = buildWhatsAppUrl(WHATSAPP_WISH, 'wish', data);
+    var name = document.getElementById('rsvpName').value.trim();
+    var wish = (document.getElementById('rsvpWish').value || '').trim();
+    var wishUrl = buildWhatsAppUrl(name, wish);
 
-    if (whatsAppBtn) whatsAppBtn.href = rsvpUrl;
-    if (whatsAppBtn2) whatsAppBtn2.href = wishUrl;
+    if (whatsAppBtn) whatsAppBtn.href = wishUrl;
 
-    var chosenUrl = mode === 'wish' ? wishUrl : rsvpUrl;
-    window.open(chosenUrl, '_blank', 'noopener,noreferrer');
+    window.open(wishUrl, '_blank', 'noopener,noreferrer');
 
     form.hidden = true;
     if (successBox) successBox.hidden = false;
-  }
-
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    sendViaWhatsApp('wish');
   });
 
 })();
