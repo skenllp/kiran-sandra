@@ -1,13 +1,13 @@
 /* ============================================================
-   rsvp.js — Send Wishes & RSVP via WhatsApp
+   rsvp.js — Send RSVP & Wishes via WhatsApp
    Kiran Paul Victor & Sandra Shaju Wedding
    ============================================================ */
 (function () {
   'use strict';
 
   /* ── WHATSAPP DESTINATION NUMBERS (digits only, country code first) ── */
-  var WHATSAPP_PRIMARY = '447765684500';
-  var WHATSAPP_SECONDARY = '447407647710';
+  var WHATSAPP_RSVP = '447407647710';
+  var WHATSAPP_WISH = '447765684500';
 
   var form = document.getElementById('rsvpForm');
   var successBox = document.getElementById('rsvpSuccess');
@@ -36,15 +36,23 @@
     };
   }
 
-  function buildWhatsAppUrl(phoneNumber, data) {
-    var lines = [
-      '*Wedding RSVP & Wishes — Kiran & Sandra*',
-      '',
-      'Name: ' + data.name,
-      'Attending: ' + data.attending
-    ];
+  function buildWhatsAppUrl(phoneNumber, mode, data) {
+    var lines = mode === 'wish'
+      ? [
+          '*Wedding Wishes — Kiran & Sandra*',
+          '',
+          'From: ' + data.name,
+          'Attending: ' + data.attending
+        ]
+      : [
+          '*Wedding RSVP — Kiran & Sandra*',
+          '',
+          'Name: ' + data.name,
+          'Attending: ' + data.attending
+        ];
+
     if (data.wish) {
-      lines.push('Wishes: ' + data.wish);
+      lines.push((mode === 'wish' ? 'Wish: ' : 'Wishes: ') + data.wish);
     }
     return 'https://wa.me/' + phoneNumber + '?text=' + encodeURIComponent(lines.join('\n'));
   }
@@ -67,18 +75,18 @@
     }
   }
 
-  function sendViaWhatsApp(targetNumber) {
+  function sendViaWhatsApp(mode) {
     showErr('errSubmit', false);
     if (!validate()) return;
 
     var data = getFormData();
-    var primaryUrl = buildWhatsAppUrl(WHATSAPP_PRIMARY, data);
-    var secondaryUrl = buildWhatsAppUrl(WHATSAPP_SECONDARY, data);
+    var rsvpUrl = buildWhatsAppUrl(WHATSAPP_RSVP, 'rsvp', data);
+    var wishUrl = buildWhatsAppUrl(WHATSAPP_WISH, 'wish', data);
 
-    if (whatsAppBtn) whatsAppBtn.href = primaryUrl;
-    if (whatsAppBtn2) whatsAppBtn2.href = secondaryUrl;
+    if (whatsAppBtn) whatsAppBtn.href = rsvpUrl;
+    if (whatsAppBtn2) whatsAppBtn2.href = wishUrl;
 
-    var chosenUrl = targetNumber === WHATSAPP_SECONDARY ? secondaryUrl : primaryUrl;
+    var chosenUrl = mode === 'wish' ? wishUrl : rsvpUrl;
     window.open(chosenUrl, '_blank', 'noopener,noreferrer');
 
     form.hidden = true;
@@ -87,12 +95,12 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    sendViaWhatsApp(WHATSAPP_PRIMARY);
+    sendViaWhatsApp('rsvp');
   });
 
   if (formWaBtn2) {
     formWaBtn2.addEventListener('click', function () {
-      sendViaWhatsApp(WHATSAPP_SECONDARY);
+      sendViaWhatsApp('wish');
     });
   }
 
