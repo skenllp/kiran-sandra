@@ -1,5 +1,5 @@
 /* ============================================================
-   rsvp.js — Send RSVP & Wishes via WhatsApp
+   rsvp.js — Send Wishes via WhatsApp
    Kiran Paul Victor & Sandra Shaju Wedding
    ============================================================ */
 (function () {
@@ -13,7 +13,6 @@
   var successBox = document.getElementById('rsvpSuccess');
   var whatsAppBtn = document.getElementById('rsvpWhatsAppBtn');
   var whatsAppBtn2 = document.getElementById('rsvpWhatsAppBtn2');
-  var formWaBtn2 = document.getElementById('rsvpWhatsapp2');
 
   if (!form) return;
 
@@ -41,8 +40,7 @@
       ? [
           '*Wedding Wishes — Kiran & Sandra*',
           '',
-          'From: ' + data.name,
-          'Attending: ' + data.attending
+          'From: ' + data.name
         ]
       : [
           '*Wedding RSVP — Kiran & Sandra*',
@@ -95,13 +93,7 @@
 
   form.addEventListener('submit', function (e) {
     e.preventDefault();
-    sendViaWhatsApp('rsvp');
+    sendViaWhatsApp('wish');
   });
-
-  if (formWaBtn2) {
-    formWaBtn2.addEventListener('click', function () {
-      sendViaWhatsApp('wish');
-    });
-  }
 
 })();
